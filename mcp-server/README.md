@@ -1,19 +1,27 @@
 # World Monitor MCP Server
 
-Standalone [Model Context Protocol](https://modelcontextprotocol.io/) server that exposes all World Monitor API endpoints as MCP tools. Use it with Claude Desktop, Claude Code, Cursor, or any MCP-compatible client.
+Standalone [Model Context Protocol](https://modelcontextprotocol.io/) server that exposes World Monitor API endpoints as MCP tools. Use it with Claude Desktop, Claude Code, Cursor, or any MCP-compatible client.
 
 ## Prerequisites
 
 - Node.js 18+
 - A World Monitor PRO API key
 
-Generate a key:
+## Getting an API Key
 
-```bash
-openssl rand -hex 24 | sed 's/^/wm_/'
-```
+The API key is **not something you make up**. It must be generated and registered on the server:
 
-Add it to the `WORLDMONITOR_VALID_KEYS` environment variable on your World Monitor deployment, then use it below.
+1. **Generate a key:**
+   ```bash
+   openssl rand -hex 24 | sed 's/^/wm_/'
+   ```
+   This produces something like `wm_a3f8c1d9e7b2...`
+
+2. **Register it on the server:** Add the key to the `WORLDMONITOR_VALID_KEYS` environment variable on your Vercel deployment (comma-separated if multiple keys). This is in `.env.local` or the Vercel dashboard under Environment Variables.
+
+3. **Use it here:** Set `WORLDMONITOR_API_KEY=wm_your_key` when running this MCP server.
+
+If someone else manages the deployment, ask them for a registered key.
 
 ## Install and Build
 
@@ -27,12 +35,47 @@ npm run build
 
 | Environment Variable | Required | Default | Description |
 |---|---|---|---|
-| `WORLDMONITOR_API_KEY` | Yes | — | Your World Monitor PRO API key (`wm_...`) |
+| `WORLDMONITOR_API_KEY` | Yes | — | Your registered World Monitor PRO API key (`wm_...`) |
 | `WORLDMONITOR_API_BASE` | No | `https://api.worldmonitor.app` | API base URL (override for self-hosted) |
+| `WORLDMONITOR_CATEGORIES` | No | — | Comma-separated category names to filter tools (see below) |
+| `WORLDMONITOR_TOOLS` | No | — | Comma-separated individual tool names to enable (overrides categories) |
+
+## Filtering Tools by Category
+
+By default all 28 tools are exposed. Use `WORLDMONITOR_CATEGORIES` to enable only the categories you need:
+
+```bash
+export WORLDMONITOR_CATEGORIES=geopolitics_and_conflict,environment_and_disasters
+```
+
+### Available categories
+
+| Category | Tools | Count |
+|---|---|---|
+| `geopolitics_and_conflict` | conflict events, news intel, military posture, cyber threats, sanctions, prediction markets, economic data, social velocity, country risk/brief, world brief, situation analysis, forecasts, positive events | 15 |
+| `environment_and_disasters` | natural disasters, climate data, radiation monitoring, infrastructure status | 4 |
+| `aviation_and_travel` | aviation status, airspace, flight search, flight price search | 4 |
+| `markets_and_trade` | market data, supply chain, maritime activity, commodity geo | 4 |
+| `research` | research signals | 1 |
+
+### Verify your filter
+
+```bash
+WORLDMONITOR_API_KEY=wm_test WORLDMONITOR_CATEGORIES=geopolitics_and_conflict,environment_and_disasters \
+  node dist/index.js --list-tools
+```
+
+### Individual tool override
+
+For fine-grained control, use `WORLDMONITOR_TOOLS` (takes priority over categories):
+
+```bash
+export WORLDMONITOR_TOOLS=get_conflict_events,get_cyber_threats,get_natural_disasters
+```
 
 ## Usage with Claude Desktop
 
-Add this to your Claude Desktop config (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
 
 ```json
 {
@@ -41,7 +84,8 @@ Add this to your Claude Desktop config (`~/Library/Application Support/Claude/cl
       "command": "node",
       "args": ["/absolute/path/to/mcp-server/dist/index.js"],
       "env": {
-        "WORLDMONITOR_API_KEY": "wm_your_key_here"
+        "WORLDMONITOR_API_KEY": "wm_your_key_here",
+        "WORLDMONITOR_CATEGORIES": "geopolitics_and_conflict,environment_and_disasters"
       }
     }
   }
@@ -54,10 +98,11 @@ Add this to your Claude Desktop config (`~/Library/Application Support/Claude/cl
 claude mcp add worldmonitor -- node /absolute/path/to/mcp-server/dist/index.js
 ```
 
-Set the env var in your shell before running Claude Code:
+Set env vars in your shell:
 
 ```bash
 export WORLDMONITOR_API_KEY=wm_your_key_here
+export WORLDMONITOR_CATEGORIES=geopolitics_and_conflict,environment_and_disasters
 ```
 
 ## Usage with Cursor
@@ -71,7 +116,8 @@ Add to `.cursor/mcp.json` in your project:
       "command": "node",
       "args": ["/absolute/path/to/mcp-server/dist/index.js"],
       "env": {
-        "WORLDMONITOR_API_KEY": "wm_your_key_here"
+        "WORLDMONITOR_API_KEY": "wm_your_key_here",
+        "WORLDMONITOR_CATEGORIES": "geopolitics_and_conflict,environment_and_disasters"
       }
     }
   }
